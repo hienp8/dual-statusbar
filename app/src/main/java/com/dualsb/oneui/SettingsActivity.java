@@ -12,6 +12,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.preference.MultiSelectListPreference;
 import androidx.preference.Preference;
@@ -129,6 +130,12 @@ public class SettingsActivity extends AppCompatActivity
             }
             MultiSelectListPreference ms = findPreference("hidden_slots");
             if (ms != null) refreshSlots(ms);
+
+            Preference statusPref = findPreference("status_module");
+            if (statusPref != null) {
+                statusPref.setOnPreferenceClickListener(p -> { showSetupHelp(); return true; });
+                updateStatus();
+            }
 
             Preference lwManage = findPreference("lw_manage");
             if (lwManage != null) lwManage.setOnPreferenceClickListener(p -> {
@@ -292,7 +299,7 @@ public class SettingsActivity extends AppCompatActivity
 
         /** Những khoá chỉ là trạng thái tạm / theo máy: không sao lưu, không khôi phục. */
         private static final Set<String> TRANSIENT = new HashSet<>(Arrays.asList(
-                "lw_edit", "edge_preview", "edge_preview_ts", "known_slots", "known_ls"));
+                "lw_edit", "edge_preview", "edge_preview_ts", "known_slots", "known_ls", "alive_ts", "alive_fw"));
 
         private static boolean isWidgetImage(String base) {
             return base.matches("lw_[a-z0-9]{1,16}");
@@ -414,6 +421,34 @@ public class SettingsActivity extends AppCompatActivity
             }
         }
 
+        /** Cho biết module có đang được LSPosed / Vector nạp vào SystemUI trong lần khởi động này hay không. */
+        private void updateStatus() {
+            Preference p = findPreference("status_module");
+            if (p == null) return;
+            long ts = prefs().getLong("alive_ts", 0L);
+            String fw = prefs().getString("alive_fw", "");
+            long boot = System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime();
+            if (ts == 0L || ts < boot) {
+                p.setSummary("⚠ Module CHƯA được nạp vào SystemUI từ lần khởi động này. Bấm để xem cách bật trong LSPosed / Vector.");
+            } else {
+                p.setSummary("✔ Đang chạy trong SystemUI • " + fw + " • báo lúc "
+                        + android.text.format.DateFormat.format("HH:mm dd/MM", ts));
+            }
+        }
+
+        private void showSetupHelp() {
+            new AlertDialog.Builder(requireContext())
+                    .setTitle("Bật module trong LSPosed / Vector")
+                    .setMessage("1. Mở LSPosed hoặc Vector Manager → Mô-đun → bật \"Dualline SB\".\n\n"
+                            + "2. Chọn phạm vi (scope): System UI (com.android.systemui) và Hệ thống / System Framework (android).\n\n"
+                            + "3. Khởi động lại máy.\n\n"
+                            + "Lưu ý: khi chuyển từ LSPosed sang Vector, danh sách module đã bật và phạm vi KHÔNG tự chuyển sang, "
+                            + "bạn phải bật và chọn lại. Vector cần Zygisk đang bật (Magisk / KernelSU).\n\n"
+                            + "Nếu vẫn báo chưa nạp: mở nhật ký của Vector / LSPosed và tìm dòng có chữ [DualSB].")
+                    .setPositiveButton("Đã hiểu", null)
+                    .show();
+        }
+
         /** Đang ở trong mục phím cử chỉ (hoặc mục con của nó). */
         private boolean isEdgeScreen() {
             Bundle a = getArguments();
@@ -433,6 +468,7 @@ public class SettingsActivity extends AppCompatActivity
 
         @Override public void onResume() {
             super.onResume();
+            updateStatus();
             PreferenceScreen ps = getPreferenceScreen();
             if (ps != null && ps.getTitle() != null) requireActivity().setTitle(ps.getTitle());
             prefs().registerOnSharedPreferenceChangeListener(this);
@@ -444,7 +480,7 @@ public class SettingsActivity extends AppCompatActivity
             prefs().unregisterOnSharedPreferenceChangeListener(this);
         }
         @Override public void onSharedPreferenceChanged(SharedPreferences sp, String key) {
-            if ("known_slots".equals(key) || "known_ls".equals(key)) return;
+            if ("known_slots".equals(key) || "known_ls".equals(key) || (key != null && key.startsWith("alive_"))) return;
             if ("ls_selected".equals(key)) buildLockItems();
             if (key != null && key.startsWith("edge_") && !Config.EDGE_PREVIEW.equals(key)
                     && !Config.EDGE_PREVIEW_TS.equals(key) && isEdgeScreen()) {

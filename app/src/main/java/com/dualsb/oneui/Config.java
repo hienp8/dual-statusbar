@@ -15,6 +15,8 @@ public final class Config {
     public static final String SETTING_NAV_PX = "dualsb_nav_px";
 
     public static final String ENABLED = "enabled";
+    public static final String SPIN_ENABLED = "spin_enabled";    // thay vòng xoay loading bằng logo
+    public static final String SPIN_MS = "spin_ms";              // thời gian mỗi khung hình (ms)
     public static final String DUAL = "dual_enabled";
     public static final String HEIGHT = "bar_height_dp";
     public static final String POS_CLOCK = "pos_clock";
@@ -154,6 +156,7 @@ public final class Config {
         }
         switch (key) {
             case HEIGHT: return 44;
+            case SPIN_MS: return 45;
             case POS_CLOCK: return 0;
             case POS_NOTIF: return 6;
             case POS_ICONS: return 5;

@@ -40,7 +40,7 @@ final class Storage {
     private static final String REV = "cfg_rev";
     /** Trạng thái tạm / theo máy: không đưa vào bản chụp. */
     private static final Set<String> NOSNAP = new HashSet<>(Arrays.asList(
-            "lw_edit", "edge_preview", "edge_preview_ts", "known_slots", "known_ls", REV));
+            "lw_edit", "edge_preview", "edge_preview_ts", "known_slots", "known_ls", "alive_ts", "alive_fw", REV));
 
     static Context dp(Context c) {
         return c.isDeviceProtectedStorage() ? c : c.createDeviceProtectedStorageContext();

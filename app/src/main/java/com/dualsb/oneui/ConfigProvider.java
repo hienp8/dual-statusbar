@@ -27,6 +27,10 @@ public class ConfigProvider extends ContentProvider {
     public Bundle call(String method, String arg, Bundle extras) {
         Storage.init(getContext());
         SharedPreferences sp = Storage.prefs(getContext());
+        if ("alive".equals(method)) {                              // SystemUI báo: module đã được framework nạp
+            sp.edit().putLong("alive_ts", System.currentTimeMillis()).putString("alive_fw", arg == null ? "" : arg).apply();
+            return new Bundle();
+        }
         if ("set_prefs".equals(method)) {                          // SystemUI lưu vị trí sau khi người dùng kéo thả
             if (extras != null) {
                 SharedPreferences.Editor ed = sp.edit();

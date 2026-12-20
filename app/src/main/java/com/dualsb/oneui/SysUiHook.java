@@ -7,6 +7,7 @@ import android.content.IntentFilter;
 import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -159,6 +160,42 @@ public final class SysUiHook {
         }
     }
 
+    private static boolean aliveSent;
+
+    /** Tên framework (LSPosed / Vector) + phiên bản API Xposed, để hiện trong app và ghi vào log. */
+    static String frameworkInfo() {
+        String name = "Xposed";
+        try {
+            ClassLoader cl = XposedBridge.class.getClassLoader();
+            String[] probes = {"org.matrix.vector.core.Main", "org.matrix.vector.nativebridge.HookBridge",
+                    "org.lsposed.lspd.core.Main", "org.lsposed.lspd.nativebridge.HookBridge"};
+            for (String p : probes) {
+                try {
+                    Class.forName(p, false, cl);
+                    name = p.startsWith("org.matrix") ? "Vector" : "LSPosed";
+                    break;
+                } catch (Throwable ignored) {}
+            }
+        } catch (Throwable ignored) {}
+        int api = -1;
+        try { api = XposedBridge.getXposedVersion(); } catch (Throwable ignored) {}
+        return name + " (API " + api + ", Android SDK " + Build.VERSION.SDK_INT + ")";
+    }
+
+    /** Báo cho app biết module đang chạy trong SystemUI (mỗi lần SystemUI khởi động báo một lần). */
+    static void reportAlive(final Context ctx) {
+        if (aliveSent) return;
+        aliveSent = true;
+        final String info = frameworkInfo();
+        XposedBridge.log(TAG + "module đang chạy trong SystemUI — " + info);
+        IO.execute(new Runnable() {
+            @Override public void run() {
+                try { ctx.getContentResolver().call(Uri.parse(Config.CONFIG_URI), "alive", info, null); }
+                catch (Throwable t) { aliveSent = false; XposedBridge.log(TAG + "báo trạng thái lỗi: " + t); }
+            }
+        });
+    }
+
     /** Ghi một loạt cài đặt vào app module (một lần duy nhất để SystemUI không bị nháy). */
     static void setPrefs(final Context ctx, final Bundle kv) {
         IO.execute(new Runnable() {
@@ -211,6 +248,7 @@ public final class SysUiHook {
                         if (cfg == null) { scheduleRetry(ctx); return; }   // giữ nguyên giao diện, không áp mặc định
                         retry = 0;
                         lastCfg = cfg;
+                        reportAlive(ctx);
                         publishHeight(ctx, cfg);
                         for (BarController c : new ArrayList<>(CONTROLLERS)) {
                             try { c.apply(cfg); }

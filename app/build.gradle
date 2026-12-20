@@ -23,7 +23,7 @@ android {
         targetSdk 34
         // Tự tăng theo số lần build trên GitHub để luôn cài đè được bản cũ
         versionCode runNumber + 100
-        versionName '0.3'
+        versionName '0.4'
     }
     buildTypes {
         debug { signingConfig signingConfigs.shared }

@@ -3,7 +3,17 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:title="@string/app_name">
 
+    <Preference android:key="status_module" android:title="Trạng thái module" android:summary="Đang kiểm tra..." />
+
     <SwitchPreferenceCompat android:key="enabled" android:title="Bật module" android:defaultValue="true" />
+
+    <PreferenceScreen android:key="scr_spin" android:title="Vòng xoay loading" android:summary="Thay vòng xoay chờ tải bằng logo xoay">
+            <SwitchPreferenceCompat android:key="spin_enabled" android:title="Thay vòng xoay loading"
+                android:summary="Chỉ áp dụng cho ứng dụng đã tick trong scope LSPosed. Ứng dụng đang mở cần mở lại"
+                android:defaultValue="true" />
+            <com.dualsb.oneui.NumberSeekBarPreference android:key="spin_ms" android:title="Thời gian mỗi khung hình (ms, nhỏ = nhanh)"
+                app:min="20" android:max="120" app:showSeekBarValue="true" android:defaultValue="45" />
+    </PreferenceScreen>
 
     <PreferenceScreen android:key="scr_dual" android:title="Thanh 2 dòng" android:summary="Chiều cao và vị trí các biểu tượng gốc">
             <SwitchPreferenceCompat android:key="dual_enabled" android:title="Bật chế độ 2 dòng" android:summary="Đổi chiều cao nên khởi động lại máy để vùng nội dung ứng dụng khớp" android:defaultValue="true" />
